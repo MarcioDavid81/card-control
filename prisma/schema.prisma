@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Purchase {
+  id                 String            @id @default(cuid())
+  merchant           String
+  category           String
+  amount             Float
+  purchaseDate       DateTime
+  installments       Int               @default(1)
+  currentInstallment Int               @default(1)
+  isInstallment      Boolean           @default(false)
+  description        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  cardId             String
+  card               Card              @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  billId             String?
+  bill               Bill?             @relation(fields: [billId], references: [id], onDelete: SetNull)
+  parentPurchaseId   String?
+  parentPurchase     Purchase?         @relation("PurchaseInstallments", fields: [parentPurchaseId], references: [id], onDelete: Cascade)
+  installmentPurchases Purchase[]      @relation("PurchaseInstallments")
+
+  @@map("purchases")
+}
+
+model Bill {
+  id          String     @id @default(cuid())
+  openingDate DateTime
+  closingDate DateTime
+  dueDate     DateTime
+  totalAmount Float      @default(0)
+  isPaid      Boolean    @default(false)
+  paidAt      DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  cardId      String?
+  card        Card?      @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  purchases   Purchase[]
+
+  @@map("bills")
+}
+
+model Card {
+  id             String     @id @default(cuid())
+  name           String
+  lastFourDigits String
+  flag           String
+  limit          Float
+  closingDay     Int
+  dueDay         Int
+  color          String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  bills          Bill[]
+  purchases      Purchase[]
+
+  @@map("cards")
+}
